@@ -59,6 +59,8 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
 
+  apps/turn-worker: {}
+
   apps/web:
     dependencies:
       '@codemirror/autocomplete':

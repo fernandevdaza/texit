@@ -1,0 +1,14 @@
+{
+  "name": "@texit/turn-worker",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "description": "Cloudflare Worker that issues short-lived TURN credentials for TexIt's peer-to-peer collaboration.",
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes wrangler@4 dev",
+    "deploy": "npx --yes wrangler@4 deploy",
+    "secrets": "npx --yes wrangler@4 secret put TURN_KEY_ID && npx --yes wrangler@4 secret put TURN_KEY_API_TOKEN",
+    "test": "node --test test/*.test.mjs"
+  }
+}

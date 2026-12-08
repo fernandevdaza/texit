@@ -1,0 +1,13 @@
+name = "texit-turn"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Origins allowed to request TURN credentials (comma-separated, exact match).
+ALLOWED_ORIGINS = "https://fernandevdaza.github.io,http://localhost:5173,texit://app"
+# Credential lifetime (Cloudflare allows up to 48 h).
+TTL_SECONDS = "86400"
+
+# Secrets — set them with:
+#   npx wrangler secret put TURN_KEY_ID
+#   npx wrangler secret put TURN_KEY_API_TOKEN

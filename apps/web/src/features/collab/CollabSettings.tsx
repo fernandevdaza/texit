@@ -4,7 +4,8 @@ import { CheckCircle2, CircleSlash, Loader2, Plus, Radio, Trash2, Wifi } from 'l
 import { useSettings } from '@/state/settings';
 import { Avatar, Button, Field, IconButton, Input, SettingRow, Switch, Textarea } from '@/ui';
 import { cn } from '@/lib/cn';
-import { strategyInfo, transportOptionsFor, useCollabSettings, type IceServerEntry } from './settings';
+import { effectiveIceEndpoint, strategyInfo, transportOptionsFor, useCollabSettings, type IceServerEntry } from './settings';
+import { BUILD_ICE_ENDPOINT, testIceEndpoint, type IceTestResult } from './ice';
 import { loadStrategy, type SignalingStrategy } from './transport';
 import { t as tr, useT } from '@/lib/i18n';
 import { strategyDescription, strategyLabel } from './i18n';
@@ -129,6 +130,62 @@ function ConnectivityTest({ strategy }: { strategy: SignalingStrategy }) {
   );
 }
 
+/** TURN relay through an ICE endpoint (e.g. your apps/turn-worker deployment). */
+function TurnEndpointEditor() {
+  const t = useT();
+  const { iceEndpoint, disableDefaultIceEndpoint, set } = useCollabSettings(
+    useShallow((s) => ({ iceEndpoint: s.iceEndpoint, disableDefaultIceEndpoint: s.disableDefaultIceEndpoint, set: s.set })),
+  );
+  const [testing, setTesting] = useState(false);
+  const [result, setResult] = useState<IceTestResult | null>(null);
+  const endpoint = useCollabSettings(() => effectiveIceEndpoint());
+  const run = async () => {
+    setTesting(true);
+    setResult(null);
+    try {
+      setResult(await testIceEndpoint(endpoint));
+    } finally {
+      setTesting(false);
+    }
+  };
+  return (
+    <div className="space-y-2.5">
+      <Field label={t('collab.settings.turnEndpoint')} description={t('collab.settings.turnEndpointDescription')}>
+        <Input
+          value={iceEndpoint}
+          placeholder={BUILD_ICE_ENDPOINT || 'https://texit-turn.<tu-cuenta>.workers.dev/ice'}
+          onChange={(e) => {
+            set({ iceEndpoint: e.target.value });
+            setResult(null);
+          }}
+          spellCheck={false}
+        />
+      </Field>
+      {BUILD_ICE_ENDPOINT && !iceEndpoint.trim() && (
+        <SettingRow title={t('collab.settings.turnUseDefault')} description={t('collab.settings.turnUseDefaultDescription')}>
+          <Switch checked={!disableDefaultIceEndpoint} onCheckedChange={(v) => set({ disableDefaultIceEndpoint: !v })} />
+        </SettingRow>
+      )}
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="secondary" icon={testing ? <Loader2 className="animate-spin" /> : <Wifi />} disabled={!endpoint || testing} onClick={run}>
+          {t('collab.settings.turnTest')}
+        </Button>
+        {!endpoint && <span className="text-[11.5px] text-warning">{t('collab.settings.turnNone')}</span>}
+        {result && (
+          <span className={cn('flex items-center gap-1 text-[11.5px]', result.relay ? 'text-success' : 'text-danger')}>
+            {result.relay ? <CheckCircle2 className="size-3.5" /> : <CircleSlash className="size-3.5" />}
+            {result.relay
+              ? t('collab.settings.turnOk', { count: result.servers })
+              : result.error === 'no-servers'
+                ? t('collab.settings.turnNoServers')
+                : t('collab.settings.turnNoRelay')}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function IceServersEditor() {
   const t = useT();
   const { iceServers, replaceDefaultIce, set } = useCollabSettings(
@@ -231,6 +288,10 @@ export function CollabSettings() {
           />
           {badRelays.length > 0 && <p className="text-[11.5px] text-danger">{t('collab.settings.ignored', { list: badRelays.join(', ') })}</p>}
         </Field>
+      </Section>
+
+      <Section title={t('collab.settings.turnTitle')} description={t('collab.settings.turnDescription')}>
+        <TurnEndpointEditor />
       </Section>
 
       <Section title={t('collab.settings.iceTitle')} description={t('collab.settings.iceDescription')}>

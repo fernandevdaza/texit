@@ -51,6 +51,9 @@ jobs:
         run: pnpm build
         env:
           TEXIT_BASE: /texit/
+          # TURN credentials endpoint for P2P collaboration on strict networks (apps/turn-worker).
+          # Set it in Settings → Secrets and variables → Actions → Variables.
+          VITE_TEXIT_ICE_ENDPOINT: ${{ vars.TEXIT_ICE_ENDPOINT }}
       - name: Add the TeX Live WASM bundle to the site
         run: |
           rm -rf apps/web/dist/busytex

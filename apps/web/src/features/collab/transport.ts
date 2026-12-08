@@ -7,6 +7,7 @@
  * all peers. Unit tests plug in an in-memory transport instead.
  */
 import type { JoinRoomConfig, MessageAction, Room, TurnServerConfig } from '@trystero-p2p/nostr';
+import { fetchIceServers } from './ice';
 
 export type SignalingStrategy = 'nostr' | 'torrent' | 'mqtt';
 
@@ -61,6 +62,8 @@ export interface TrysteroOptions {
   iceServers?: RTCIceServer[];
   /** Extra TURN servers (added on top of the default STUN servers). */
   turnServers?: TurnServerConfig[];
+  /** URL returning `{ iceServers }` with short-lived TURN credentials (fetched at join time). */
+  iceEndpoint?: string;
 }
 
 /** Namespace for all TexIt rooms on public relays (bump on breaking protocol changes). */
@@ -110,6 +113,10 @@ export function trysteroTransport(opts: TrysteroOptions): TransportFactory {
     await leaving.get(cacheKey);
     const mod = await loadStrategy(opts.strategy);
     const urls = (opts.relayUrls ?? []).map((u) => u.trim()).filter(Boolean);
+    // TURN credentials from the ICE endpoint (relays traffic when a direct connection is impossible).
+    const fetched = opts.iceEndpoint ? await fetchIceServers(opts.iceEndpoint) : [];
+    const turnServers = [...(opts.turnServers ?? []), ...(fetched as TurnServerConfig[])];
+    const iceServers = opts.iceServers?.length ? [...opts.iceServers, ...fetched] : undefined;
     const config: JoinRoomConfig = {
       appId: TRYSTERO_APP_ID,
       password,
@@ -118,8 +125,8 @@ export function trysteroTransport(opts: TrysteroOptions): TransportFactory {
         ...(opts.redundancy ? { redundancy: opts.redundancy } : {}),
         warnOnRelayFailure: false,
       },
-      ...(opts.iceServers?.length ? { rtcConfig: { iceServers: opts.iceServers } } : {}),
-      ...(opts.turnServers?.length ? { turnConfig: opts.turnServers } : {}),
+      ...(iceServers?.length ? { rtcConfig: { iceServers } } : {}),
+      ...(!iceServers?.length && turnServers.length ? { turnConfig: turnServers } : {}),
     };
     const room = mod.joinRoom(config, `texit:${roomId}`, {
       onJoinError: (d) => h.onError?.(d.error),

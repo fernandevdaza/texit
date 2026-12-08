@@ -99,6 +99,10 @@ registerMessages({
     'collab.legacyRotate': 'Rotate key now',
     'collab.readerNoWrite': 'You joined with a read-only link: chat and comments are disabled because readers cannot sign changes.',
     'collab.err.rejected': 'Ignored changes from a read-only participant (they were not signed by an editor).',
+    'collab.err.noDirect':
+      "Couldn't connect to a collaborator: your networks don't allow a direct connection (common on mobile data). A TURN relay is needed — set one up in Settings → Collaboration.",
+    'collab.err.turnUnreachable':
+      "Couldn't connect to a collaborator even through the TURN relay. Check the relay in Settings → Collaboration → Test relay, or try another network.",
     'collab.roleViewer': 'Viewer',
     'collab.roleOwner': 'Owner',
     'collab.roleEditor': 'Editor',
@@ -245,6 +249,20 @@ registerMessages({
     'collab.settings.customRelaysHint': 'optional, one wss:// URL per line',
     'collab.settings.customRelaysDescription': 'Leave empty to use the public defaults. Every collaborator must use the same relays to find each other.',
     'collab.settings.ignored': 'Ignored (must start with wss://): {list}',
+    'collab.settings.turnTitle': 'Relay (TURN) for difficult networks',
+    'collab.settings.turnDescription':
+      'Mobile data and strict firewalls often block direct peer-to-peer connections. A TURN relay forwards the (still end-to-end encrypted) traffic when that happens.',
+    'collab.settings.turnEndpoint': 'TURN credentials URL',
+    'collab.settings.turnEndpointDescription':
+      'A URL that returns short-lived TURN credentials ({ iceServers }) — e.g. your own free Cloudflare Worker from apps/turn-worker. Leave empty to use the default.',
+    'collab.settings.turnUseDefault': 'Use the default relay',
+    'collab.settings.turnUseDefaultDescription': 'The relay configured for this version of TexIt.',
+    'collab.settings.turnTest': 'Test relay',
+    'collab.settings.turnNone': 'No relay configured: collaboration may fail on mobile data.',
+    'collab.settings.turnOk_one': 'Relay works ({count} server)',
+    'collab.settings.turnOk_other': 'Relay works ({count} servers)',
+    'collab.settings.turnNoServers': 'Could not get credentials from this URL',
+    'collab.settings.turnNoRelay': 'Got credentials, but the relay is unreachable from this network',
     'collab.settings.iceTitle': 'STUN / TURN servers',
     'collab.settings.iceDescription':
       'WebRTC needs STUN to traverse most NATs. On strict corporate or mobile networks add a TURN server (e.g. Cloudflare, Metered, coturn) — data relayed through it stays end-to-end encrypted.',
@@ -348,6 +366,10 @@ registerMessages({
     'collab.legacyRotate': 'Rotar la clave ahora',
     'collab.readerNoWrite': 'Entraste con un enlace de solo lectura: el chat y los comentarios están desactivados porque los lectores no pueden firmar cambios.',
     'collab.err.rejected': 'Se ignoraron cambios de un participante de solo lectura (no estaban firmados por un editor).',
+    'collab.err.noDirect':
+      'No se pudo conectar con un colaborador: sus redes no permiten una conexión directa (es habitual con datos móviles). Hace falta un relé TURN: configúralo en Configuración → Colaboración.',
+    'collab.err.turnUnreachable':
+      'No se pudo conectar con un colaborador ni siquiera a través del relé TURN. Revisa el relé en Configuración → Colaboración → Probar relé, o prueba otra red.',
     'collab.roleViewer': 'Lector',
     'collab.roleOwner': 'Propietario',
     'collab.roleEditor': 'Editor',
@@ -488,6 +510,20 @@ registerMessages({
     'collab.settings.customRelaysHint': 'opcional, una URL wss:// por línea',
     'collab.settings.customRelaysDescription': 'Déjalo vacío para usar los públicos predeterminados. Todos los colaboradores deben usar los mismos relés para encontrarse.',
     'collab.settings.ignored': 'Ignoradas (deben empezar con wss://): {list}',
+    'collab.settings.turnTitle': 'Relé (TURN) para redes difíciles',
+    'collab.settings.turnDescription':
+      'Los datos móviles y los firewalls estrictos suelen bloquear la conexión directa entre pares. Un relé TURN reenvía el tráfico (que sigue cifrado de extremo a extremo) cuando eso pasa.',
+    'collab.settings.turnEndpoint': 'URL de credenciales TURN',
+    'collab.settings.turnEndpointDescription':
+      'Una URL que devuelve credenciales TURN temporales ({ iceServers }), por ejemplo tu propio Worker gratuito de Cloudflare de apps/turn-worker. Déjala vacía para usar la predeterminada.',
+    'collab.settings.turnUseDefault': 'Usar el relé predeterminado',
+    'collab.settings.turnUseDefaultDescription': 'El relé configurado en esta versión de TexIt.',
+    'collab.settings.turnTest': 'Probar relé',
+    'collab.settings.turnNone': 'No hay relé configurado: la colaboración puede fallar con datos móviles.',
+    'collab.settings.turnOk_one': 'El relé funciona ({count} servidor)',
+    'collab.settings.turnOk_other': 'El relé funciona ({count} servidores)',
+    'collab.settings.turnNoServers': 'No se pudieron obtener credenciales de esta URL',
+    'collab.settings.turnNoRelay': 'Se obtuvieron credenciales, pero el relé no es accesible desde esta red',
     'collab.settings.iceTitle': 'Servidores STUN / TURN',
     'collab.settings.iceDescription':
       'WebRTC necesita STUN para atravesar la mayoría de los NAT. En redes corporativas o móviles estrictas, añade un servidor TURN (p. ej., Cloudflare, Metered, coturn): los datos que pasan por él siguen cifrados de extremo a extremo.',
@@ -516,6 +552,8 @@ export function collabErrorText(t: TFunction, error: string): string {
     [/^Could not apply a remote update: ([\s\S]*)$/, 'collab.err.apply'],
     [/^A peer sent data that could not be decrypted/, 'collab.err.decrypt'],
     [/^Ignored changes from a read-only participant/, 'collab.err.rejected'],
+    [/^could not connect to peer \S+ after exchanging SDP; check that your TURN/, 'collab.err.turnUnreachable'],
+    [/^could not connect to peer \S+ after exchanging SDP/, 'collab.err.noDirect'],
     [/^A collaborator is using a newer version of TexIt/, 'collab.err.newer'],
   ];
   for (const [re, key] of rules) {

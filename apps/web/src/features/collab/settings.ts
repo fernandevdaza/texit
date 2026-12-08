@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { SignalingStrategy, TrysteroOptions } from './transport';
+import { BUILD_ICE_ENDPOINT } from './ice';
 
 export interface IceServerEntry {
   /** One or more URLs separated by spaces/commas: stun:…, turn:…, turns:… */
@@ -22,6 +23,13 @@ export interface CollabSettingsState {
   iceServers: IceServerEntry[];
   /** Use only `iceServers` (drop Trystero's default public STUN servers). */
   replaceDefaultIce: boolean;
+  /**
+   * URL returning short-lived TURN credentials (`{ iceServers }`), e.g. your own
+   * apps/turn-worker deployment. Empty → the build default (VITE_TEXIT_ICE_ENDPOINT).
+   */
+  iceEndpoint: string;
+  /** Don't use the build's default ICE endpoint. */
+  disableDefaultIceEndpoint: boolean;
   /** Base URL for invite links (e.g. the public web app when sharing from the desktop app). Empty → this app's URL. */
   inviteBaseUrl: string;
   /** Stable, random, local identity used to recognise your own chat messages & comments. */
@@ -47,6 +55,8 @@ export const useCollabSettings = create<CollabSettingsState>()(
       relayUrls: { nostr: [], torrent: [], mqtt: [] },
       iceServers: [],
       replaceDefaultIce: false,
+      iceEndpoint: '',
+      disableDefaultIceEndpoint: false,
       inviteBaseUrl: '',
       localUserId: randomId(),
       chatToasts: true,
@@ -96,11 +106,20 @@ export function transportOptionsFor(strategy: SignalingStrategy): TrysteroOption
     .map((e) => ({ urls: splitUrls(e.urls), username: e.username || undefined, credential: e.credential || undefined }))
     .filter((e) => e.urls.length);
   const opts: TrysteroOptions = { strategy, relayUrls: s.relayUrls[strategy] ?? [] };
+  const endpoint = effectiveIceEndpoint();
+  if (endpoint) opts.iceEndpoint = endpoint;
   if (ice.length) {
     if (s.replaceDefaultIce) opts.iceServers = ice;
     else opts.turnServers = ice;
   }
   return opts;
+}
+
+/** The ICE endpoint in use: the user's own, else the build default (unless disabled). */
+export function effectiveIceEndpoint(): string {
+  const s = useCollabSettings.getState();
+  if (s.iceEndpoint.trim()) return s.iceEndpoint.trim();
+  return s.disableDefaultIceEndpoint ? '' : BUILD_ICE_ENDPOINT;
 }
 
 /** Lighter variant of a color for selections (y-codemirror.next `colorLight`). */

@@ -61,6 +61,8 @@ jobs:
       # build = web app (base "/", served through texit://app/) + esbuild main/preload + copy into apps/desktop/web
       - name: Build the web app and the Electron main process
         run: pnpm --filter @texit/desktop build
+        env:
+          VITE_TEXIT_ICE_ENDPOINT: ${{ vars.TEXIT_ICE_ENDPOINT }}
       - name: Package with electron-builder
         working-directory: apps/desktop
         # Never publish from the matrix (three jobs racing on one release); the `release` job below does it.
